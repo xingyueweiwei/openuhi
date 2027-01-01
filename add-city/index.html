@@ -341,6 +341,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../outputs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outputs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../gallery/" class="md-nav__link">
         
   
@@ -578,6 +605,60 @@
   
   
     <li class="md-nav__item">
+      <a href="../landsat-surface-temperature/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Landsat LST in Python
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../validation/" class="md-nav__link">
         
   
@@ -759,13 +840,31 @@
 
 
 <h1 id="add-your-city">Add your city</h1>
+<p><strong>English</strong> · <a href="../add-city.es/">Español</a> · <a href="../add-city.pt-BR/">Português</a></p>
 <p>A city is a single YAML file. No code changes.</p>
 <p><strong>Optional: get the YAML from the browser.</strong> This notebook finds the bounding box and UTM zone from the
 city's name, makes the map and writes the file for you. Then go to <a href="#4-open-the-pull-request">step 4</a>.
 <a href="https://colab.research.google.com/github/Joaquincuevas/openuhi/blob/main/examples/your_city.ipynb"><img alt="Open in Colab" src="https://colab.research.google.com/assets/colab-badge.svg" /></a></p>
 <p>Colab needs a free Google account.</p>
 <h2 id="1-create-the-file">1. Create the file</h2>
-<p><code>src/openuhi/cities/&lt;slug&gt;.yaml</code>:</p>
+<p>The quickest way is the <code>new-city</code> command (after <code>pip install -e ".[dev]"</code>; it needs internet for
+one OpenStreetMap lookup):</p>
+<div class="highlight"><pre><span></span><code>openuhi<span class="w"> </span>new-city<span class="w"> </span><span class="s2">"Lima, Peru"</span><span class="w"> </span>-o<span class="w"> </span>src/openuhi/cities/lima.yaml
+</code></pre></div>
+<p>It geocodes the place with Nominatim, writes its bounding box, local UTM zone and a suggested
+summer period (December–March in the south, June–August in the north; in the tropics use your dry
+season), and prints the values so you can check them:</p>
+<div class="highlight"><pre><span></span><code>Escrito src/openuhi/cities/lima.yaml
+  slug: lima
+  país: PE
+  bbox: [-77.1906, -12.206, -76.8706, -11.886]
+  CRS: EPSG:32718
+  período sugerido: 2025-12-01 a 2026-03-15
+  aviso: latitud tropical; ajusta el período a la estación seca local.
+</code></pre></div>
+<p>Without <code>-o</code> it writes <code>src/openuhi/cities/&lt;slug&gt;.yaml</code>; it will not overwrite an existing file
+unless you add <code>--force</code>.</p>
+<p>Or write <code>src/openuhi/cities/&lt;slug&gt;.yaml</code> by hand:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Lima</span>
 <span class="nt">slug</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">lima</span><span class="w">                               </span><span class="c1"># must match the file name</span>
 <span class="nt">country</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PE</span><span class="w">                              </span><span class="c1"># ISO 3166-1 alpha-2</span>

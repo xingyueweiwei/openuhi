@@ -16,7 +16,7 @@
         <link rel="prev" href="../connectors/">
       
       
-        <link rel="next" href="../validation/">
+        <link rel="next" href="../landsat-surface-temperature/">
       
       
         
@@ -341,6 +341,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../outputs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outputs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../gallery/" class="md-nav__link">
         
   
@@ -586,6 +613,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#8-validation-against-station-air-temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Validation against station air temperature
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -611,6 +649,60 @@
   
 </nav>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../landsat-surface-temperature/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Landsat LST in Python
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -800,6 +892,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#8-validation-against-station-air-temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Validation against station air temperature
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -849,7 +952,9 @@
 <h1 id="methodology">Methodology</h1>
 <h2 id="1-land-surface-temperature-lst">1. Land surface temperature (LST)</h2>
 <p>Landsat 8/9 Collection 2 Level-2, band <code>ST_B10</code>. Clouds, cirrus, cloud shadow and snow are masked with
-<code>QA_PIXEL</code>. The result is the temporal median over the period:</p>
+<code>QA_PIXEL</code>. The result is the temporal median over the period (see
+<a href="../landsat-surface-temperature/">Land surface temperature from Landsat 8/9 in Python</a> for a standalone
+example):</p>
 <div class="arithmatex">\[ T_{°C} = DN \times 0.00341802 + 149.0 - 273.15 \]</div>
 <p><strong>Gaps.</strong> The USGS product has no temperature where its emissivity source, ASTER GED, has none
 (<a href="https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature-data-gaps-due-missing-aster-ged">known issue</a>).
@@ -858,7 +963,9 @@ are estimated from the radiance and the atmospheric terms that Landsat does publ
 <div class="arithmatex">\[ L_s = \frac{(L_{TRAD} - L_{\uparrow}) / \tau - (1 - \varepsilon) L_{\downarrow}}{\varepsilon}, \qquad
 T = \frac{K_2}{\ln(K_1 / L_s + 1)} \]</div>
 <p>The missing emissivity <span class="arithmatex">\(\varepsilon\)</span> is the median of the pixels of the same city with similar NDVI. Applying the method
-where the temperature is known gives its error, reported in <code>summary.json</code> as <code>estimated_rmse_c</code>. The map says
+where the temperature is known gives its error, reported in <code>summary.json</code> as <code>estimated_rmse_c</code>. Those pixels also
+supply the median emissivities, so it is not an independent test. Estimating each quarter of the Concepción scene from
+the other three gives a similar error, 0.76 to 0.95 °C, and up to 1.28 °C on built-up land. The map says
 "Estimated" on those cells, and <code>estimated_frac</code> gives their share.</p>
 <h2 id="2-vegetation-ndvi">2. Vegetation (NDVI)</h2>
 <p>Sentinel-2 L2A on the same grid, masked with the scene classification layer (<code>SCL</code>) and corrected for
@@ -867,16 +974,18 @@ the +1000 offset of processing baseline 04.00:</p>
 <h2 id="3-land-cover">3. Land cover</h2>
 <p>ESA WorldCover removes water and defines the urban fabric: a cell is <em>urban</em> when its built-up
 fraction reaches <code>urban_min</code> (0.25 by default). If WorldCover is unavailable, the whole scene is
-analysed.</p>
+analysed, and pixels with NDVI below 0 are taken as water.</p>
 <h2 id="4-surface-urban-heat-island-intensity-suhi">4. Surface urban heat island intensity (SUHI)</h2>
 <div class="arithmatex">\[ SUHI = LST - T_{ref} \]</div>
 <ul>
 <li><code>green</code>: <span class="arithmatex">\(T_{ref}\)</span> is the median LST of pixels with NDVI ≥ <code>ndvi_min</code>. With fewer than 50 such
-  pixels it falls back to the percentile method.</li>
+  pixels it falls back to the percentile method. The run logs a warning and <code>reference_method</code> in <code>summary.json</code>
+  says which one was used.</li>
 <li><code>percentile</code>: <span class="arithmatex">\(T_{ref}\)</span> is the given percentile of LST over the scene.</li>
 </ul>
 <h2 id="5-micro-islands-getis-ord-gi">5. Micro-islands: Getis-Ord Gi*</h2>
-<p>Rasters are averaged into cells (<code>grid_size</code>, 250 m by default). Gi* is computed with a 3×3 queen
+<p>Rasters are averaged into cells of a whole number of pixels, the closest to <code>grid_size</code> (250 m by default, which gives
+8 × 8 pixels of 30 m, so 240 m). Gi* is computed with a 3×3 queen
 neighbourhood (binary weights, including the cell itself) <strong>over urban cells only</strong>. A cell is a
 hotspot when <code>Gi* ≥ hotspot_z</code> (2.58, about p &lt; 0.01). Restricting the test to urban cells keeps dry
 hills and bare soil around the city from counting as urban heat.</p>
@@ -897,7 +1006,7 @@ for the year of the city's period (available yearly for 2015–2030;
 <a href="https://doi.org/10.5258/SOTON/WP00839">DOI 10.5258/SOTON/WP00839</a>, licensed under
 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). WorldPop labels R2025A an alpha release
 (<a href="https://data.worldpop.org/repo/prj/Global_2015_2030/R2025A/doc/Global2_Release_Statement_R2025A_v1.pdf">release statement</a>).</p>
-<p>To preserve total population when moving from 100 m pixels to the city grid (250 m by default), each valid
+<p>To preserve total population when moving from 100 m pixels to the city grid (240 m by default), each valid
 pixel count is split across the grid cells it intersects in proportion to the shared area — counts are never
 interpolated as a continuous surface. Cells with no valid population pixels remain missing (<code>NaN</code>), not zero.
 <code>summary.json</code> reports <code>pop_total</code> and <code>pop_exposed</code> (the sum of <code>pop</code> over hotspot cells that are not open
@@ -907,6 +1016,34 @@ blocks) are never classified as open land, even when OpenStreetMap lacks buildin
 against Chile's <a href="https://censo2024.ine.gob.cl/resultados/">INE 2024 census</a> by block, WorldPop 2025 is
 11.5 % higher across the Santiago bounding box and 18.6 % higher in Cerro Navia. In
 human-facing tables the figure is labelled "residents, modelled estimate" and rounded to the nearest hundred.</p>
+<h2 id="8-validation-against-station-air-temperature">8. Validation against station air temperature</h2>
+<p>When a run has station data, OpenUHI can compare the water-masked composite LST with the period-mean
+air temperature at each station (<code>summary.json</code> field <code>validation</code>). The comparison samples the LST
+pixel that contains the station, without interpolating and without moving to a neighbouring pixel if
+that value is missing. Stations outside the raster, with missing air temperature, or on NaN, nodata
+or water-masked pixels are dropped. With fewer than 3 valid pairs the result is <code>null</code>.</p>
+<p>This comparison is <strong>not</strong> a check that the map is air temperature, and it is <strong>not</strong> a validation of
+the SUHI intensity against a reference area. It only asks how the mapped surface relates to nearby
+station air readings.</p>
+<p>What is compared, and what is not:</p>
+<ul>
+<li>Landsat LST is a <strong>radiative skin temperature</strong> of roofs, pavement and vegetation. Station
+  <code>air_temp_c</code> is <strong>near-surface air temperature</strong>, nominally at 2 m. They are different quantities.</li>
+<li>A <strong>positive surface–air difference</strong> (LST hotter than the air) is physically expected in the late
+  morning, especially over dry built surfaces. A large bias is not by itself an error of either
+  measurement.</li>
+<li>Landsat captures <strong>late-morning, mostly clear-sky</strong> conditions. <code>station_data()</code> averages every
+  hour in the city period, including nights, so a period-mean comparison is distorted relative to
+  the overpass. A closer check pairs each Landsat pass with the nearest observed reading within
+  30 minutes (<a href="../validation/">validation</a>).</li>
+<li>A <strong>30 m pixel</strong>, resampled from the 100 m Landsat thermal band, represents an area around a
+  point measurement. The station is not a 30 m average of the same surface.</li>
+<li>Pixels whose LST was <strong>gap-filled / estimated</strong> are identified in <code>validation.estimated_stations</code>
+  so those matches are not treated as USGS observations.</li>
+<li>Matching LST to air temperature at stations does <strong>not</strong> validate the SUHI intensity itself: SUHI
+  is LST minus a cool reference over the scene, not a station air-temperature anomaly.</li>
+</ul>
+<p>Published checks and their limits are on the <a href="../validation/">validation</a> page.</p>
 <h2 id="limitations">Limitations</h2>
 <ul>
 <li>LST is the temperature of roofs and pavement, <strong>not</strong> of the air people breathe.</li>
@@ -919,8 +1056,8 @@ human-facing tables the figure is labelled "residents, modelled estimate" and ro
 <li>Population counts are modelled estimates of where people sleep, not a direct count and not where people are
   at 11 in the morning; surface heat alone does not measure health impact.</li>
 <li>Settings differ per city (reference, grid, period), so cross-city comparisons are indicative only.</li>
-<li>The maps are not validated against air temperature: a <a href="../validation/">first check</a> with four airport stations was too
-  small to conclude whether places with a hotter surface also have hotter air.</li>
+<li>The maps are not validated against air temperature. Station comparisons are described in
+  <a href="#8-validation-against-station-air-temperature">section 8</a> and on the <a href="../validation/">validation</a> page.</li>
 </ul>
 <h2 id="data-sources">Data sources</h2>
 <p>USGS/NASA Landsat, ESA Copernicus Sentinel-2 and ESA WorldCover via
